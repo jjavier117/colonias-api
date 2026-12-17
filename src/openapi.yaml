@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+  title: API de Colonias
+  version: 1.0.0
+  description: |
+    API de ejemplo que, dado un código postal (CP) de México, devuelve las
+    colonias asociadas. Los datos provienen de un archivo JS local
+    (`src/data/colonias.js`). No requiere autenticación.
+servers:
+  - url: http://localhost:3000
+    description: Local (node / docker)
+  - url: http://localhost:8080
+    description: Local con `kubectl port-forward svc/colonias-api 8080:80`
+tags:
+  - name: Colonias
+    description: Consulta de colonias por código postal
+  - name: Operación
+    description: Salud y documentación del servicio
+
+paths:
+  /colonias/{cp}:
+    get:
+      tags: [Colonias]
+      operationId: getColoniasPorCp
+      summary: Colonias de un código postal
+      description: Devuelve todas las colonias que pertenecen al CP indicado.
+      parameters:
+        - name: cp
+          in: path
+          required: true
+          description: Código postal de 5 dígitos (se conservan los ceros a la izquierda).
+          schema:
+            $ref: "#/components/schemas/CodigoPostal"
+          examples:
+            leon:
+              summary: León, Guanajuato
+              value: "37150"
+            cdmx:
+              summary: CP con cero inicial
+              value: "06140"
+      responses:
+        "200":
+          $ref: "#/components/responses/ColoniasEncontradas"
+        "400":
+          $ref: "#/components/responses/CpInvalido"
+        "404":
+          $ref: "#/components/responses/CpNoEncontrado"
+
+  /colonias:
+    get:
+      tags: [Colonias]
+      operationId: getColoniasPorQuery
+      summary: Colonias de un código postal (query string)
+      description: Equivalente a `GET /colonias/{cp}`, pasando el CP como parámetro `cp`.
+      parameters:
+        - name: cp
+          in: query
+          required: true
+          description: Código postal de 5 dígitos.
+          schema:
+            $ref: "#/components/schemas/CodigoPostal"
+          example: "37150"
+      responses:
+        "200":
+          $ref: "#/components/responses/ColoniasEncontradas"
+        "400":
+          $ref: "#/components/responses/CpInvalido"
+        "404":
+          $ref: "#/components/responses/CpNoEncontrado"
+
+  /health:
+    get:
+      tags: [Operación]
+      operationId: getHealth
+      summary: Healthcheck
+      description: Lo usan las probes de readiness y liveness de Kubernetes.
+      responses:
+        "200":
+          description: El servicio está arriba.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+
+  /spec:
+    get:
+      tags: [Operación]
+      operationId: getSpec
+      summary: Contrato OpenAPI en JSON
+      responses:
+        "200":
+          description: Este mismo documento, en formato JSON.
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /spec.yaml:
+    get:
+      tags: [Operación]
+      operationId: getSpecYaml
+      summary: Contrato OpenAPI en YAML
+      responses:
+        "200":
+          description: Este mismo documento, en formato YAML.
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+components:
+  schemas:
+    CodigoPostal:
+      type: string
+      pattern: "^\\d{5}$"
+      minLength: 5
+      maxLength: 5
+      description: Código postal de exactamente 5 dígitos.
+      example: "37150"
+
+    Colonia:
+      type: object
+      required: [colonia, municipio, estado]
+      properties:
+        colonia:
+          type: string
+          example: Lomas del Campestre
+        municipio:
+          type: string
+          example: León
+        estado:
+          type: string
+          example: Guanajuato
+
+    ColoniasResponse:
+      type: object
+      required: [cp, total, colonias]
+      properties:
+        cp:
+          $ref: "#/components/schemas/CodigoPostal"
+        total:
+          type: integer
+          minimum: 1
+          description: Número de colonias devueltas.
+          example: 2
+        colonias:
+          type: array
+          items:
+            $ref: "#/components/schemas/Colonia"
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Mensaje legible del error.
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+  responses:
+    ColoniasEncontradas:
+      description: Colonias del código postal solicitado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ColoniasResponse"
+          example:
+            cp: "37150"
+            total: 2
+            colonias:
+              - colonia: Lomas del Campestre
+                municipio: León
+                estado: Guanajuato
+              - colonia: Campestre
+                municipio: León
+                estado: Guanajuato
+
+    CpInvalido:
+      description: El CP falta o no tiene exactamente 5 dígitos.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: El código postal debe tener 5 dígitos
+
+    CpNoEncontrado:
+      description: No hay colonias registradas para ese CP.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: No se encontraron colonias para el CP 99999

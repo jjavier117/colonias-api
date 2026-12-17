@@ -1,0 +1,7 @@
+node_modules
+npm-debug.log
+.git
+k8s
+test
+*.zip
+README.md

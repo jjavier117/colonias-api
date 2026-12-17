@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: colonias-api
+  labels:
+    app: colonias-api
+spec:
+  # NodePort para acceder desde tu máquina en un cluster local
+  # (minikube / kind / Docker Desktop / k3d)
+  type: NodePort
+  selector:
+    app: colonias-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      nodePort: 30080

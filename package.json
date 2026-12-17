@@ -1,0 +1,18 @@
+{
+  "name": "colonias-api",
+  "version": "1.0.0",
+  "description": "API de ejemplo: dado un código postal devuelve las colonias",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
